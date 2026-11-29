@@ -1,4 +1,4 @@
-# sk_office — SKAI per LibreOffice
+# sk_office: SKAI per LibreOffice
 
 Tre estensioni di LibreOffice per [Skorpion OS](https://github.com/Endrx2008/skorpion_os): **SKAI** nella
 barra laterale di Writer, Calc e Math. *English: [README.md](README.md).*
