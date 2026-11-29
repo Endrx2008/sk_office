@@ -3,6 +3,12 @@
 Three LibreOffice extensions of [Skorpion OS](https://github.com/Endrx2008/skorpion_os): **SKAI** in the
 sidebar of Writer, Calc and Math. *Italiano: [README.it.md](README.it.md).*
 
+## Versions in Skorpion OS
+
+Skorpion OS includes these extensions, but each ISO carries the version that was ready when the ISO was built,
+so the one in this repository may be newer. The updates reach Skorpion OS with its next version; you
+can also install the latest release yourself at any time, as described below.
+
 ## Install
 
 Download the `.oxt` files from the [latest release](https://github.com/Endrx2008/sk_office/releases/latest),
