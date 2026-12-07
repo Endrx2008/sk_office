@@ -311,7 +311,7 @@ def _choice(reply, count):
 # ---- the finder (worker thread, no UNO) ------------------------------------
 
 def find_formula(request: dict):
-    """request: "host", "request" (what the user wants), "catalog",
+    """request: "host", "app_id" (the extension's SKAI id), "request" (what the user wants), "catalog",
     "language", optional "cancel", "timeout", "on_phase". Returns
     (result, model): result has "keywords", "candidates", "choice" (the
     chosen function dict or None)."""
@@ -323,7 +323,7 @@ def find_formula(request: dict):
     language = ("" if lang == "en" else
                 f"The function descriptions are in {LANGUAGE_NAMES.get(lang, 'English')}: give the "
                 "keywords in that language AND in English. ")
-    model, _params = best_model(host)
+    model, _params = best_model(host, request["app_id"])
 
     phase("finder_keywords")
     messages = [{"role": "system", "content": KEYWORDS_SYSTEM_PROMPT},

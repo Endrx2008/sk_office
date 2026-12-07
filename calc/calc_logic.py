@@ -32,6 +32,10 @@ from sk_office_ai.model_select import best_model
 from sk_office_ai.ollama_client import chat
 
 APP_NAME = "sk_office-calc"
+# How SKAI Manager lists this extension (its descriptor) and keys its model choice.
+SKAI_APP_ID = "sk_office_calc"
+SKAI_APP_NAME = "SKAI for Calc"
+SKAI_APP_DESCRIPTION = "LibreOffice Calc: SKAI chat, cell actions and formula finder"
 
 # Every chat turn runs the model twice (measured on qwen2.5:0.5b: asked
 # for {"message", "actions"} in ONE reply, it filled "message" and left
@@ -676,7 +680,7 @@ def _ask_turn(request: dict):
     cancel = request.get("cancel")
     timeout = request.get("timeout", DEFAULT_TIMEOUT)
     phase = request.get("on_phase") or (lambda name: None)
-    model, params = best_model(host)
+    model, params = best_model(host, SKAI_APP_ID)
     if cancel is not None:
         cancel.check()
     options = {"num_ctx": MEMORY_NUM_CTX} if has_memory(params) else None
@@ -885,7 +889,7 @@ def ask_explain(request: dict):
     Returns (explanation, model); ("", "") when there is nothing to explain."""
     if not request["cells"]:
         return "", ""
-    model, _params = best_model(request["host"])
+    model, _params = best_model(request["host"], SKAI_APP_ID)
     language = f"Write your reply in {LANGUAGE_NAMES.get(request.get('language') or 'en', 'English')}."
     reply = chat(request["host"], model, [
         {"role": "system", "content": EXPLAIN_SYSTEM_PROMPT},

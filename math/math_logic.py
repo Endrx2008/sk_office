@@ -50,6 +50,10 @@ from sk_office_ai.model_select import best_model
 from sk_office_ai.ollama_client import Cancelled, OllamaError, chat
 
 APP_NAME = "sk_office-math"
+# How SKAI Manager lists this extension (its descriptor) and keys its model choice.
+SKAI_APP_ID = "sk_office_math"
+SKAI_APP_NAME = "SKAI for Math"
+SKAI_APP_DESCRIPTION = "LibreOffice Math: SKAI formula suggestions in StarMath"
 
 NO_FORMULA = "NO_FORMULA"
 
@@ -550,7 +554,7 @@ def _ask_turn(request: dict):
     cancel = request.get("cancel")
     timeout = request.get("timeout", DEFAULT_TIMEOUT)
     phase = request.get("on_phase") or (lambda name: None)
-    model, params = best_model(host)
+    model, params = best_model(host, SKAI_APP_ID)
     if cancel is not None:
         cancel.check()
     options = {"num_ctx": MEMORY_NUM_CTX} if has_memory(params) else None
@@ -674,7 +678,7 @@ def ask_explain(request: dict):
     (explanation, model_name); ("", "") when the formula is empty."""
     if not request["rows"]:
         return "", ""
-    model, _params = best_model(request["host"])
+    model, _params = best_model(request["host"], SKAI_APP_ID)
     reply = chat(request["host"], model, [
         {"role": "system", "content": EXPLAIN_SYSTEM_PROMPT},
         {"role": "user", "content": EXPLAIN_INSTRUCTION.format(

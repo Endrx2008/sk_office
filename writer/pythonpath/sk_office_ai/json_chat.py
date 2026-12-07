@@ -174,16 +174,16 @@ def _ask_to_fix(host, model, messages, result, problems, timeout, options, cance
     return fixed if fixed["actions"] else None
 
 
-def ask_for_actions(host: str, messages: list[dict], user_message: str,
+def ask_for_actions(host: str, app_id: str, messages: list[dict], user_message: str,
                     timeout: float = DEFAULT_TIMEOUT,
                     retry_hint: str = "",
                     cancel: CancelToken | None = None,
                     system_prompt_for=None,
                     language: str | None = None,
                     validate=None) -> tuple[dict, str]:
-    """One chat turn of the {"message","actions"} protocol: picks the best
-    installed model, asks it, and normalizes result["actions"] to a list of
-    dicts. Small (limited-mode) models that reply with no actions get ONE
+    """One chat turn of the {"message","actions"} protocol: picks the model
+    chosen in SKAI Manager for app_id (else the biggest chat model), asks it,
+    and normalizes result["actions"] to a list of dicts. Small (limited-mode) models that reply with no actions get ONE
     follow-up asking the MODEL to re-read the message and decide whether it
     needed actions (they often say "done!" in "message" while leaving
     "actions" empty); the follow-up's reply is used only if it carries
@@ -205,7 +205,7 @@ def ask_for_actions(host: str, messages: list[dict], user_message: str,
 
     Pure HTTP, no UNO - safe to run on a background thread.
     Returns (result, model_name)."""
-    model, params = best_model(host)
+    model, params = best_model(host, app_id)
     if cancel is not None:
         cancel.check()
     messages = fit_history(messages, params)

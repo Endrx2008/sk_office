@@ -2,18 +2,20 @@
 # Licensed under GNU GPL v3 or later — see the LICENSE file or <https://www.gnu.org/licenses/>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Pick the "best" installed Ollama model: the one with the most parameters.
+"""Pick the Ollama model for a SKAI request, following SKAI Manager.
 
-Ollama's GET /api/tags reports a "parameter_size" string per model (e.g.
-"0.5B", "7B", "70B", "8x7B" for MoE models) — no extra /api/show calls
-needed. We parse that instead of the model name, since names are free-form
-and not reliably size-ordered.
+The model is chosen only in SKAI Manager (~/.config/skorpion-suite/settings.json):
+skai_settings.pick_chat_model() returns the model chosen there when it is installed,
+otherwise the installed chat model with the most parameters ("automatic"). Embedding
+models are never picked. The settings file is read again on every request, so a change
+in SKAI Manager counts at once. When SKAI Manager turned the AI off for the extension,
+or there is no usable model, NoModelError is raised and the panels show the shared
+"AI unavailable" message.
 """
 
 from __future__ import annotations
 
-import re
-
+from . import skai_settings
 from .ollama_client import DEFAULT_HOST, OllamaError, list_models
 
 NO_MODEL_MESSAGE = (
@@ -24,42 +26,50 @@ NO_MODEL_MESSAGE = (
 
 
 class NoModelError(OllamaError):
-    """Ollama answers but has no model: the panels show NO_MODEL_MESSAGE
-    (localized) as an alert instead of an error."""
-
-_SIZE_RE = re.compile(r"(?:(\d+)x)?([\d.]+)\s*([KMBT])", re.IGNORECASE)
-_MULT = {"K": 1e3, "M": 1e6, "B": 1e9, "T": 1e12}
+    """No model can be used (AI turned off in SKAI Manager, Ollama unreachable or
+    without a chat model): the panels show NO_MODEL_MESSAGE (localized) as an alert
+    instead of an error."""
 
 
-def _param_count(parameter_size: str) -> float:
-    """"8x7B" -> 8 * 7e9; "70B" -> 70e9; "" or unparseable -> 0.0."""
-    match = _SIZE_RE.search((parameter_size or "").strip())
-    if not match:
-        return 0.0
-    experts, size, unit = match.groups()
-    count = float(size) * _MULT[unit.upper()]
-    if experts:
-        count *= int(experts)
-    return count
+_registered: set[str] = set()
 
 
-def pick_best_model(host: str = DEFAULT_HOST) -> str:
-    """Return the name of the installed model with the largest parameter count."""
-    return best_model(host)[0]
+def register_once(app_id: str, name: str, description: str) -> None:
+    """List the extension in SKAI Manager (skai_settings.register_app), once per
+    process. Never raises."""
+    if app_id in _registered:
+        return
+    _registered.add(app_id)
+    try:
+        skai_settings.register_app(app_id, name, description, kinds=("chat",))
+    except Exception:
+        pass
 
 
-def best_model(host: str = DEFAULT_HOST) -> tuple[str, float]:
-    """(name, parameter count) of the installed model with the most parameters;
-    the size on disk only breaks ties. Ollama unreachable or without models
-    raises NoModelError: the panels then show the same alert as every SKAI tool."""
+def pick_best_model(host: str = DEFAULT_HOST, app_id: str = "") -> str:
+    """Name of the model the extension `app_id` must use (see best_model)."""
+    return best_model(host, app_id)[0]
+
+
+def best_model(host: str = DEFAULT_HOST, app_id: str = "") -> tuple[str, float]:
+    """(name, parameter count) of the model the extension `app_id` must use.
+
+    AI turned off in SKAI Manager, Ollama unreachable, no models, or only embedding
+    models: NoModelError, so the panels show the same alert as every SKAI tool."""
+    settings = skai_settings.read_settings()
+    if not skai_settings.app_config(app_id, settings)["enabled"]:
+        raise NoModelError(NO_MODEL_MESSAGE)
     try:
         models = list_models(host)
     except OllamaError as exc:
         if "no models installed" in str(exc) or "could not reach Ollama" in str(exc):
             raise NoModelError(NO_MODEL_MESSAGE) from exc
         raise
-    def size(m):
-        return _param_count((m.get("details") or {}).get("parameter_size", ""))
-
-    best = max(models, key=lambda m: (size(m), m.get("size", 0) or 0))
-    return best["name"], size(best)
+    # Only chat models are offered to the picker: an embedding model that was somehow
+    # chosen as chat model is then ignored (automatic choice) instead of being used.
+    models = skai_settings.chat_models(models)
+    name = skai_settings.pick_chat_model(app_id, models, settings)
+    if not name:
+        raise NoModelError(NO_MODEL_MESSAGE)
+    entry = next((m for m in models if str(m.get("name") or m.get("model") or "") == name), {})
+    return name, skai_settings.parameter_count(entry)

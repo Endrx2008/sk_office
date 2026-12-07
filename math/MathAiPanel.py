@@ -19,7 +19,7 @@ from com.sun.star.ui import XSidebarPanel, XToolPanel, XUIElement
 
 sys.path.insert(0, os.path.dirname(__file__))
 from math_logic import (  # noqa: E402
-    APP_NAME,
+    APP_NAME, SKAI_APP_DESCRIPTION, SKAI_APP_ID, SKAI_APP_NAME,
     apply_turn, ask_explain, ask_turn, forget, prepare_explain, prepare_turn,
 )
 from sk_office_ai.async_call import main_thread_poster, run_in_background  # noqa: E402
@@ -28,7 +28,7 @@ from sk_office_ai.conflict_dialog import ask_confirm, ask_merge  # noqa: E402
 from sk_office_ai.i18n import Translator, is_no_model  # noqa: E402
 from sk_office_ai.config import Settings  # noqa: E402
 from sk_office_ai.json_chat import DEFAULT_TIMEOUT, full_features  # noqa: E402
-from sk_office_ai.model_select import best_model  # noqa: E402
+from sk_office_ai.model_select import best_model, register_once  # noqa: E402
 
 
 def _is_no_reply_error(err):
@@ -361,6 +361,7 @@ class AiPanel(unohelper.Base, XUIElement, XToolPanel, XSidebarPanel):
 
         self._container = container
         self._layout(300, 500)
+        register_once(SKAI_APP_ID, SKAI_APP_NAME, SKAI_APP_DESCRIPTION)
         self._detect_model()
         return container
 
@@ -585,7 +586,7 @@ class AiPanel(unohelper.Base, XUIElement, XToolPanel, XSidebarPanel):
         """Find the model in the background and show the limited-mode notice
         if it is a small one."""
         def work():
-            return best_model(Settings.load(APP_NAME).ollama_host)
+            return best_model(Settings.load(APP_NAME).ollama_host, SKAI_APP_ID)
 
         def done(res, err, tb_text):
             if err is None:
@@ -606,6 +607,10 @@ class AiPanel(unohelper.Base, XUIElement, XToolPanel, XSidebarPanel):
             title.Label, title.TextColor = self.t("limited_title"), 0x9A5B00
         else:
             title.Label, title.TextColor = model, 0x404040
+        try:
+            title.HelpText = self.t("model_help", model=model)
+        except Exception:
+            pass
         self.notice_title_ctrl.setVisible(True)
         if on != self._notice_on:
             self._notice_on = on

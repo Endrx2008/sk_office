@@ -23,11 +23,12 @@ from com.sun.star.ui import XSidebarPanel, XToolPanel, XUIElement
 
 sys.path.insert(0, os.path.dirname(__file__))
 from calc_formulas import absolute, find_formula, function_formula, load_catalog, syntax  # noqa: E402
-from calc_logic import APP_NAME  # noqa: E402
+from calc_logic import APP_NAME, SKAI_APP_DESCRIPTION, SKAI_APP_ID, SKAI_APP_NAME  # noqa: E402
 import calc_busy  # noqa: E402
 from sk_office_ai.async_call import main_thread_poster, run_in_background  # noqa: E402
 from sk_office_ai.config import Settings  # noqa: E402
-from sk_office_ai.i18n import Translator  # noqa: E402
+from sk_office_ai.i18n import Translator, is_no_model  # noqa: E402
+from sk_office_ai.model_select import register_once  # noqa: E402
 from sk_office_ai.ollama_client import CancelToken  # noqa: E402
 
 MAX_OTHERS = 5
@@ -114,6 +115,7 @@ class FormulaPanel(unohelper.Base, XUIElement, XToolPanel, XSidebarPanel):
         self.frame = frame
         self.smgr = ctx.ServiceManager
         self.t = Translator(ctx)
+        register_once(SKAI_APP_ID, SKAI_APP_NAME, SKAI_APP_DESCRIPTION)
         self._turn = None
         self._others = []
         self._recommended = None
@@ -263,7 +265,7 @@ class FormulaPanel(unohelper.Base, XUIElement, XToolPanel, XSidebarPanel):
         def on_phase(name):
             post(lambda: self._turn is token and setattr(self.status.getModel(), "Label", self.t(name)))
 
-        request = {"host": Settings.load(APP_NAME).ollama_host, "request": text,
+        request = {"host": Settings.load(APP_NAME).ollama_host, "app_id": SKAI_APP_ID, "request": text,
                    "catalog": catalog, "language": self.t.lang, "cancel": token,
                    "on_phase": on_phase}
 
@@ -273,7 +275,8 @@ class FormulaPanel(unohelper.Base, XUIElement, XToolPanel, XSidebarPanel):
             try:
                 if err is not None:
                     print(tb_text)
-                    self.status.getModel().Label = self.t("error", error=err)
+                    self.status.getModel().Label = (self.t("no_model_title") if is_no_model(err)
+                                                    else self.t("error", error=err))
                     return
                 result, _model = res
                 self._recommended = result["choice"]

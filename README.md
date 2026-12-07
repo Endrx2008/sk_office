@@ -32,9 +32,14 @@ default). If the document changed while SKAI was thinking, a dialog lets you cho
 
 ## SKAI
 
-The extensions talk to the local Ollama (`http://localhost:11434`) and use the installed model with the most parameters.
-Without Ollama or a model the panel shows **AI unavailable**, the same message as every SKAI tool. In
-Skorpion OS Ollama and its model come from the SKAI setup wizard, and SKAI Manager (Alt + F9) changes them.
+The extensions talk to the local Ollama (`http://localhost:11434`). The model is chosen only in SKAI Manager
+(Alt + F9): each extension lists itself there when its panel first starts (**SKAI for Writer**, **SKAI for
+Calc**, **SKAI for Math**), with a switch and a model choice. With the choice left on automatic, or when the
+chosen model is no longer installed, the installed chat model with the most parameters is used; embedding
+models are never used for chat. The extensions have no model selector of their own, and a change in SKAI
+Manager counts at the next request. If the AI is turned off there, or Ollama has no usable model, the panel
+shows **AI unavailable**, the same message as every SKAI tool. In Skorpion OS Ollama and its models come from
+the SKAI setup wizard.
 
 When SKAI_ Memory is installed (it comes with the [`sk-notes`](https://github.com/Endrx2008/sk_notes)
 package; then `sudo usermod -aG skai <user>`), each extension first looks up what the other SKAI apps
@@ -49,7 +54,8 @@ python3 tools/build_oxt.py          # → dist/sk_office-writer-ai.oxt, -calc-ai
 
 `writer/`, `calc/` and `math/` each hold a copy of the shared package `pythonpath/sk_office_ai/` (an
 extension cannot import from another one): change all three together. `pythonpath/skai_memory.py` and
-`sk_office_ai/skai_memory_bridge.py` are copies from [sk_notes](https://github.com/Endrx2008/sk_notes).
+`sk_office_ai/skai_memory_bridge.py` are copies from [sk_notes](https://github.com/Endrx2008/sk_notes);
+`sk_office_ai/skai_settings.py` is the unchanged copy from SKAI Manager (do not edit it here).
 
 ## License
 
