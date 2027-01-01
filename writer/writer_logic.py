@@ -48,7 +48,7 @@ from sk_office_ai.json_chat import (
     DEFAULT_TIMEOUT, LANGUAGE_NAMES, MEMORY_NUM_CTX, chat_json, fit_history, has_memory,
 )
 from sk_office_ai.model_select import best_model, pick_best_model
-from sk_office_ai.ollama_client import OllamaError, Cancelled, chat, chat_stream
+from sk_office_ai.engine_client import EngineError, Cancelled, chat, chat_stream
 
 APP_NAME = "sk_office-writer"
 # How SKAI Manager lists this extension (its descriptor) and keys its model choice.
@@ -129,7 +129,7 @@ REPLY_EDITS_LINE = "You are also making these changes to text already in the doc
 
 # Run 0: changes to text that is ALREADY in the document - whoever wrote it.
 # The document is shown numbered here (the numbers are how the model says
-# which line), and the reply is JSON (Ollama's constrained JSON output).
+# which line), and the reply is JSON (the AI engine's constrained JSON output).
 EDIT_SYSTEM_PROMPT = (
     "You edit a LibreOffice Writer document for the user. You see its CURRENT "
     "text, one line per paragraph, numbered [1], [2], ... (the numbers are not "
@@ -1486,7 +1486,7 @@ def prepare_turn(doc, history: list[dict], user_message: str) -> dict:
     base_paragraphs, _has_table = _window_paragraphs(_window_span(window))
     return {
         **window,
-        "host": settings.ollama_host,
+        "host": settings.host,
         "user_message": user_message,
         "history": list(history),
         "document_context": document_context,
@@ -1577,7 +1577,7 @@ def _ask_turn(request: dict):
                                         request["base_body"])
     except Cancelled:
         raise
-    except OllamaError:
+    except EngineError:
         traceback.print_exc()  # no edits this turn; the text step still runs
     if request.get("on_edits"):
         request["on_edits"](edits)
@@ -1609,7 +1609,7 @@ def _ask_turn(request: dict):
                                   len(blocks))
         except Cancelled:
             raise
-        except OllamaError:
+        except EngineError:
             traceback.print_exc()  # formatting is optional: insert the text unformatted
     return {"message": reply, "markdown": markdown, "raw_markdown": raw, "blocks": blocks,
             "styles": styles, "edits": edits, "edit_notes": edit_notes, "actions": [],
@@ -1708,7 +1708,7 @@ def forget(doc):
 
 def prepare_summary(doc) -> dict:
     """Main thread: read the whole document's text for summarize."""
-    return {"host": Settings.load(APP_NAME).ollama_host, "text": doc.getText().getString()}
+    return {"host": Settings.load(APP_NAME).host, "text": doc.getText().getString()}
 
 
 def ask_summary(request: dict):

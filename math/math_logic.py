@@ -47,7 +47,7 @@ from sk_office_ai.json_chat import (
     DEFAULT_TIMEOUT, LANGUAGE_NAMES, MEMORY_NUM_CTX, chat_json, fit_history, has_memory,
 )
 from sk_office_ai.model_select import best_model
-from sk_office_ai.ollama_client import Cancelled, OllamaError, chat
+from sk_office_ai.engine_client import Cancelled, EngineError, chat
 
 APP_NAME = "sk_office-math"
 # How SKAI Manager lists this extension (its descriptor) and keys its model choice.
@@ -493,7 +493,7 @@ def prepare_turn(doc, history: list[dict], user_message: str) -> dict:
     editing it by hand between turns) and remember it as the base."""
     formula = _read_formula(doc)
     return {
-        "host": Settings.load(APP_NAME).ollama_host,
+        "host": Settings.load(APP_NAME).host,
         "user_message": user_message,
         "history": list(history),
         "base_formula": formula,
@@ -570,7 +570,7 @@ def _ask_turn(request: dict):
                                                timeout, options, cancel), base)
         except Cancelled:
             raise
-        except OllamaError:
+        except EngineError:
             traceback.print_exc()  # no removals this turn
 
     phase("math_drafting")
@@ -668,7 +668,7 @@ def forget(doc):
 
 def prepare_explain(doc) -> dict:
     """Main thread: read the formula that is in the document right now."""
-    return {"host": Settings.load(APP_NAME).ollama_host,
+    return {"host": Settings.load(APP_NAME).host,
             "rows": formula_rows(_read_formula(doc))}
 
 

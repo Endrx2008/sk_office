@@ -33,14 +33,14 @@ conferma (Annulla è la scelta predefinita). Se il documento è cambiato mentre 
 
 ## SKAI
 
-Le estensioni parlano con Ollama in locale (`http://localhost:11434`). Il modello si sceglie solo in SKAI
+Le estensioni parlano con il motore di SKAI (`http://localhost:11434`). Il modello si sceglie solo in SKAI
 Manager (Alt + F9): ogni estensione vi si elenca quando il suo pannello parte per la prima volta (**SKAI for
 Writer**, **SKAI for Calc**, **SKAI for Math**), con un interruttore e la scelta del modello. Con la scelta
 lasciata su automatico, o se il modello scelto non è più installato, si usa il modello di chat installato con
 più parametri; i modelli di embedding non si usano mai per la chat. Le estensioni non hanno un selettore del
 modello proprio, e una modifica in SKAI Manager vale dalla richiesta successiva. Se l'IA vi è disattivata, o
-Ollama non ha un modello utilizzabile, il pannello mostra **IA non disponibile**, lo stesso messaggio di tutti
-gli strumenti SKAI. In Skorpion OS Ollama e i modelli arrivano dalla procedura guidata di SKAI.
+il motore non ha un modello utilizzabile, il pannello mostra **IA non disponibile**, lo stesso messaggio di tutti
+gli strumenti SKAI. In Skorpion OS il motore (Colibrì) e i modelli arrivano dalla procedura guidata di SKAI.
 
 Se SKAI_ Memory è installata (arriva con il pacchetto [`sk-notes`](https://github.com/Endrx2008/sk_notes);
 poi `sudo usermod -aG skai <utente>`), ogni estensione prima cerca cosa sanno le altre app SKAI, poi tiene

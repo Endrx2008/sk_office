@@ -29,7 +29,7 @@ from sk_office_ai.async_call import main_thread_poster, run_in_background  # noq
 from sk_office_ai.config import Settings  # noqa: E402
 from sk_office_ai.i18n import Translator, is_no_model  # noqa: E402
 from sk_office_ai.model_select import register_once  # noqa: E402
-from sk_office_ai.ollama_client import CancelToken  # noqa: E402
+from sk_office_ai.engine_client import CancelToken  # noqa: E402
 
 MAX_OTHERS = 5
 
@@ -265,7 +265,7 @@ class FormulaPanel(unohelper.Base, XUIElement, XToolPanel, XSidebarPanel):
         def on_phase(name):
             post(lambda: self._turn is token and setattr(self.status.getModel(), "Label", self.t(name)))
 
-        request = {"host": Settings.load(APP_NAME).ollama_host, "app_id": SKAI_APP_ID, "request": text,
+        request = {"host": Settings.load(APP_NAME).host, "app_id": SKAI_APP_ID, "request": text,
                    "catalog": catalog, "language": self.t.lang, "cancel": token,
                    "on_phase": on_phase}
 

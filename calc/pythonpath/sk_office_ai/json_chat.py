@@ -2,11 +2,11 @@
 # Licensed under GNU GPL v3 or later — see the LICENSE file or <https://www.gnu.org/licenses/>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Ask Ollama for a reply and parse it as a single JSON object.
+"""Ask the AI engine for a reply and parse it as a single JSON object.
 
 Local models don't reliably emit *only* JSON — they sometimes wrap it in a
 markdown code fence, or add a stray sentence before/after. Requests use
-Ollama's constrained `format: "json"` mode, and parsing still tries a direct
+the AI engine's constrained `format: "json"` mode, and parsing still tries a direct
 parse first, then falls back to extracting the largest brace-matched {...}
 substring, before giving up.
 """
@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 
 from .model_select import best_model
-from .ollama_client import CancelToken, Cancelled, OllamaError, chat
+from .engine_client import CancelToken, Cancelled, EngineError, chat
 
 # 300s rather than chat()'s 120s default: the call runs on a background
 # thread now (see async_call.py), so a slow local model no longer freezes
@@ -39,7 +39,7 @@ _RETRY_NUDGE = (
 def _extract_json_object(text: str) -> str:
     start = text.find("{")
     if start == -1:
-        raise OllamaError(f"no JSON object found in reply: {text!r}")
+        raise EngineError(f"no JSON object found in reply: {text!r}")
 
     depth = 0
     for i in range(start, len(text)):
@@ -49,12 +49,12 @@ def _extract_json_object(text: str) -> str:
             depth -= 1
             if depth == 0:
                 return text[start:i + 1]
-    raise OllamaError(f"unterminated JSON object in reply: {text!r}")
+    raise EngineError(f"unterminated JSON object in reply: {text!r}")
 
 
 def chat_json(host: str, model: str, messages: list[dict], timeout: float = DEFAULT_TIMEOUT,
               options: dict | None = None, cancel: CancelToken | None = None) -> dict:
-    """Like chat(), but parses the reply as a JSON object. Raises OllamaError
+    """Like chat(), but parses the reply as a JSON object. Raises EngineError
     if no valid JSON object can be extracted."""
     reply = chat(host, model, messages, timeout, format="json", options=options, cancel=cancel)
     try:
@@ -64,9 +64,9 @@ def chat_json(host: str, model: str, messages: list[dict], timeout: float = DEFA
         try:
             parsed = json.loads(candidate)
         except json.JSONDecodeError as exc:
-            raise OllamaError(f"model reply was not valid JSON: {exc}: {reply!r}") from exc
+            raise EngineError(f"model reply was not valid JSON: {exc}: {reply!r}") from exc
     if not isinstance(parsed, dict):
-        raise OllamaError(f"model reply was JSON but not an object: {reply!r}")
+        raise EngineError(f"model reply was JSON but not an object: {reply!r}")
     return parsed
 
 
@@ -168,7 +168,7 @@ def _ask_to_fix(host, model, messages, result, problems, timeout, options, cance
         fixed = chat_json(host, model, fix_messages, timeout, options, cancel)
     except Cancelled:
         raise
-    except OllamaError:
+    except EngineError:
         return None
     fixed["actions"] = _normalize_actions(fixed)
     return fixed if fixed["actions"] else None
@@ -195,7 +195,7 @@ def ask_for_actions(host: str, app_id: str, messages: list[dict], user_message: 
     given, replaces the system prompt once the model's size is known (e.g.
     one for small models); language (a UI language code) asks
     for the chat reply in that language. cancel (a CancelToken) aborts the
-    request(s) from another thread with ollama_client.Cancelled.
+    request(s) from another thread with engine_client.Cancelled.
     result["_model_params"] reports the chosen model's size.
     validate(actions) -> [problem, ...], if given, checks the reply's
     actions can actually be carried out (e.g. quoted text exists); when it
@@ -247,7 +247,7 @@ def ask_for_actions(host: str, app_id: str, messages: list[dict], user_message: 
         second = chat_json(host, model, retry_messages, timeout, options, cancel)
     except Cancelled:
         raise
-    except OllamaError:
+    except EngineError:
         return result, model
     second["actions"] = _normalize_actions(second)
     second["_model_params"] = params

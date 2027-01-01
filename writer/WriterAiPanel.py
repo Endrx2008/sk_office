@@ -24,7 +24,7 @@ from writer_logic import (  # noqa: E402
     prepare_summary, prepare_turn, stream_update,
 )
 from sk_office_ai.async_call import main_thread_poster, run_in_background  # noqa: E402
-from sk_office_ai.ollama_client import CancelToken  # noqa: E402
+from sk_office_ai.engine_client import CancelToken  # noqa: E402
 from sk_office_ai.conflict_dialog import ask_confirm, ask_merge  # noqa: E402
 from sk_office_ai.i18n import Translator, is_no_model  # noqa: E402
 from sk_office_ai.config import Settings  # noqa: E402
@@ -34,7 +34,7 @@ from sk_office_ai.model_select import best_model, register_once  # noqa: E402
 
 def _is_no_reply_error(err):
     """A request that ran out of time or came back empty - worth a retry
-    with more time (unlike e.g. Ollama not running at all)."""
+    with more time (unlike e.g. the AI engine not running at all)."""
     text = str(err).lower()
     return "timed out" in text or "empty reply" in text
 
@@ -619,7 +619,7 @@ class AiPanel(unohelper.Base, XUIElement, XToolPanel, XSidebarPanel):
         """Find the model in the background and show the limited-mode notice
         if it is a small one."""
         def work():
-            return best_model(Settings.load(APP_NAME).ollama_host, SKAI_APP_ID)
+            return best_model(Settings.load(APP_NAME).host, SKAI_APP_ID)
 
         def done(res, err, tb_text):
             if err is None:
@@ -660,7 +660,7 @@ class AiPanel(unohelper.Base, XUIElement, XToolPanel, XSidebarPanel):
         return "".join(f"\n({n})" for n in notes)
 
     def _cancel(self):
-        """Stop button / Esc: abort the running request (Ollama stops
+        """Stop button / Esc: abort the running request (the AI engine stops
         generating), drop the turn and empty the prompt box."""
         token, self._turn = self._turn, None
         if token is None:

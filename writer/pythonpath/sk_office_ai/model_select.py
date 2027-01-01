@@ -2,7 +2,7 @@
 # Licensed under GNU GPL v3 or later — see the LICENSE file or <https://www.gnu.org/licenses/>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Pick the Ollama model for a SKAI request, following SKAI Manager.
+"""Pick the model for a SKAI request, following SKAI Manager.
 
 The model is chosen only in SKAI Manager (~/.config/skorpion-suite/settings.json):
 skai_settings.pick_chat_model() returns the model chosen there when it is installed,
@@ -16,7 +16,7 @@ or there is no usable model, NoModelError is raised and the panels show the shar
 from __future__ import annotations
 
 from . import skai_settings
-from .ollama_client import DEFAULT_HOST, OllamaError, list_models
+from .engine_client import DEFAULT_HOST, EngineError, list_models
 
 NO_MODEL_MESSAGE = (
     "AI features are disabled.\n"
@@ -25,8 +25,8 @@ NO_MODEL_MESSAGE = (
 )
 
 
-class NoModelError(OllamaError):
-    """No model can be used (AI turned off in SKAI Manager, Ollama unreachable or
+class NoModelError(EngineError):
+    """No model can be used (AI turned off in SKAI Manager, the AI engine unreachable or
     without a chat model): the panels show NO_MODEL_MESSAGE (localized) as an alert
     instead of an error."""
 
@@ -54,15 +54,15 @@ def pick_best_model(host: str = DEFAULT_HOST, app_id: str = "") -> str:
 def best_model(host: str = DEFAULT_HOST, app_id: str = "") -> tuple[str, float]:
     """(name, parameter count) of the model the extension `app_id` must use.
 
-    AI turned off in SKAI Manager, Ollama unreachable, no models, or only embedding
+    AI turned off in SKAI Manager, the AI engine unreachable, no models, or only embedding
     models: NoModelError, so the panels show the same alert as every SKAI tool."""
     settings = skai_settings.read_settings()
     if not skai_settings.app_config(app_id, settings)["enabled"]:
         raise NoModelError(NO_MODEL_MESSAGE)
     try:
         models = list_models(host)
-    except OllamaError as exc:
-        if "no models installed" in str(exc) or "could not reach Ollama" in str(exc):
+    except EngineError as exc:
+        if "no models installed" in str(exc) or "could not reach the AI engine" in str(exc):
             raise NoModelError(NO_MODEL_MESSAGE) from exc
         raise
     # Only chat models are offered to the picker: an embedding model that was somehow

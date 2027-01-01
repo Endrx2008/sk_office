@@ -13,7 +13,7 @@ import os
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from .ollama_client import DEFAULT_HOST
+from .engine_client import DEFAULT_HOST
 
 
 def config_dir(app_name: str) -> Path:
@@ -29,13 +29,16 @@ def config_file(app_name: str) -> Path:
 
 @dataclass
 class Settings:
-    ollama_host: str = DEFAULT_HOST
+    host: str = DEFAULT_HOST
 
     @classmethod
     def load(cls, app_name: str) -> "Settings":
         path = config_file(app_name)
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
+            older = [k for k in data if k.endswith("_host")]
+            if older and "host" not in data:    # written for an older version, whose key had a longer name
+                data["host"] = data[older[0]]
             return cls(**{k: v for k, v in data.items() if k in cls.__dataclass_fields__})
         except (FileNotFoundError, json.JSONDecodeError, TypeError, ValueError):
             return cls()

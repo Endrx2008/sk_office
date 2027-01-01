@@ -32,13 +32,13 @@ default). If the document changed while SKAI was thinking, a dialog lets you cho
 
 ## SKAI
 
-The extensions talk to the local Ollama (`http://localhost:11434`). The model is chosen only in SKAI Manager
+The extensions talk to the SKAI engine (`http://localhost:11434`). The model is chosen only in SKAI Manager
 (Alt + F9): each extension lists itself there when its panel first starts (**SKAI for Writer**, **SKAI for
 Calc**, **SKAI for Math**), with a switch and a model choice. With the choice left on automatic, or when the
 chosen model is no longer installed, the installed chat model with the most parameters is used; embedding
 models are never used for chat. The extensions have no model selector of their own, and a change in SKAI
-Manager counts at the next request. If the AI is turned off there, or Ollama has no usable model, the panel
-shows **AI unavailable**, the same message as every SKAI tool. In Skorpion OS Ollama and its models come from
+Manager counts at the next request. If the AI is turned off there, or the engine has no usable model, the panel
+shows **AI unavailable**, the same message as every SKAI tool. In Skorpion OS the engine (Colibrì) and its models come from
 the SKAI setup wizard.
 
 When SKAI_ Memory is installed (it comes with the [`sk-notes`](https://github.com/Endrx2008/sk_notes)

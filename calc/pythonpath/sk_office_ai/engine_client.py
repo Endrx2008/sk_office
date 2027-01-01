@@ -2,10 +2,10 @@
 # Licensed under GNU GPL v3 or later — see the LICENSE file or <https://www.gnu.org/licenses/>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Minimal stdlib (http.client) REST client for a local Ollama server.
+"""Minimal stdlib (http.client) REST client for a local AI engine server.
 
 The same client as every SKAI tool: no SDK dependency, just list_models()/chat() against the REST API, both
-raising OllamaError on network/JSON/empty-reply failures.
+raising EngineError on network/JSON/empty-reply failures.
 """
 
 from __future__ import annotations
@@ -19,17 +19,17 @@ import urllib.parse
 DEFAULT_HOST = "http://localhost:11434"
 
 
-class OllamaError(Exception):
+class EngineError(Exception):
     pass
 
 
-class Cancelled(OllamaError):
+class Cancelled(EngineError):
     """The request was stopped by CancelToken.cancel()."""
 
 
 class CancelToken:
     """Lets another thread abort an in-flight request. cancel() shuts the
-    socket down: the blocked read in the worker fails at once, and Ollama,
+    socket down: the blocked read in the worker fails at once, and the AI engine,
     seeing the client disconnect, stops generating (its log shows "cancel
     task") instead of finishing a reply nobody will read."""
 
@@ -81,14 +81,14 @@ def _request(host: str, path: str, payload: dict | None, timeout: float,
         resp = conn.getresponse()
         raw = resp.read()
         if resp.status >= 400:
-            raise OllamaError(f"Ollama at {url} answered HTTP {resp.status}: "
+            raise EngineError(f"The AI engine at {url} answered HTTP {resp.status}: "
                               f"{raw[:300].decode('utf-8', 'replace')}")
-    except OllamaError:
+    except EngineError:
         raise
     except (OSError, http.client.HTTPException) as exc:
         if cancel is not None and cancel.cancelled:
             raise Cancelled("cancelled") from exc
-        raise OllamaError(f"could not reach Ollama at {url}: {exc}") from exc
+        raise EngineError(f"could not reach the AI engine at {url}: {exc}") from exc
     finally:
         if cancel is not None:
             cancel.detach()
@@ -97,19 +97,19 @@ def _request(host: str, path: str, payload: dict | None, timeout: float,
     try:
         return json.loads(raw)
     except json.JSONDecodeError as exc:
-        raise OllamaError(f"invalid JSON from Ollama at {url}: {exc}") from exc
+        raise EngineError(f"invalid JSON from the AI engine at {url}: {exc}") from exc
 
 
 def list_models(host: str = DEFAULT_HOST, timeout: float = 10.0) -> list[dict]:
     """Return the raw list of model dicts from GET /api/tags.
 
     Each dict includes at least "name" and "details" (which in turn has
-    "parameter_size", e.g. "7B", "0.5B", "70B") as reported by Ollama.
+    "parameter_size", e.g. "7B", "0.5B", "70B") as reported by the AI engine.
     """
     body = _request(host, "/api/tags", None, timeout)
     models = body.get("models")
     if not models:
-        raise OllamaError(f"no models installed on Ollama at {host}")
+        raise EngineError(f"no models installed on the AI engine at {host}")
     return models
 
 
@@ -125,7 +125,7 @@ def chat(
 ) -> str:
     """POST /api/chat with stream: False, return the assistant's reply text.
 
-    format="json" turns on Ollama's constrained JSON output, so the reply is
+    format="json" turns on the AI engine's constrained JSON output, so the reply is
     guaranteed to be syntactically valid JSON (small models otherwise
     routinely answer in bare prose)."""
     payload = {"model": model, "messages": messages, "stream": False}
@@ -137,7 +137,7 @@ def chat(
     message = body.get("message") or {}
     content = message.get("content") or ""
     if not content and not allow_empty:
-        raise OllamaError(f"empty reply from Ollama model {model!r}")
+        raise EngineError(f"empty reply from the model {model!r}")
     return content
 
 
@@ -172,7 +172,7 @@ def chat_stream(
         resp = conn.getresponse()
         if resp.status >= 400:
             raw = resp.read()
-            raise OllamaError(f"Ollama at {url} answered HTTP {resp.status}: "
+            raise EngineError(f"The AI engine at {url} answered HTTP {resp.status}: "
                               f"{raw[:300].decode('utf-8', 'replace')}")
         while True:
             line = resp.readline()
@@ -183,21 +183,21 @@ def chat_stream(
             try:
                 chunk = json.loads(line)
             except json.JSONDecodeError as exc:
-                raise OllamaError(f"invalid JSON from Ollama at {url}: {exc}") from exc
+                raise EngineError(f"invalid JSON from the AI engine at {url}: {exc}") from exc
             if chunk.get("error"):
-                raise OllamaError(f"Ollama error: {chunk['error']}")
+                raise EngineError(f"AI engine error: {chunk['error']}")
             delta = (chunk.get("message") or {}).get("content") or ""
             if delta:
                 text += delta
                 on_delta(text)
             if chunk.get("done"):
                 break
-    except OllamaError:
+    except EngineError:
         raise
     except (OSError, http.client.HTTPException) as exc:
         if cancel is not None and cancel.cancelled:
             raise Cancelled("cancelled") from exc
-        raise OllamaError(f"could not reach Ollama at {url}: {exc}") from exc
+        raise EngineError(f"could not reach the AI engine at {url}: {exc}") from exc
     finally:
         if cancel is not None:
             cancel.detach()

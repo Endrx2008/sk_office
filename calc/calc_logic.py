@@ -29,7 +29,7 @@ from sk_office_ai.json_chat import (
     DEFAULT_TIMEOUT, LANGUAGE_NAMES, MEMORY_NUM_CTX, chat_json, fit_history, has_memory,
 )
 from sk_office_ai.model_select import best_model
-from sk_office_ai.ollama_client import chat
+from sk_office_ai.engine_client import chat
 
 APP_NAME = "sk_office-calc"
 # How SKAI Manager lists this extension (its descriptor) and keys its model choice.
@@ -609,7 +609,7 @@ def prepare_turn(doc, history: list[dict], user_message: str) -> dict:
     sheet = controller.getActiveSheet()
     base_values, untracked = _snapshot_cells(sheet)
     return {
-        "host": settings.ollama_host,
+        "host": settings.host,
         "user_message": user_message,
         "history": list(history),
         "sheet_context": sheet_context,
@@ -872,7 +872,7 @@ def prepare_explain(doc) -> dict:
             for col in range(addr.StartColumn, addr.EndColumn + 1):
                 if len(lines) >= _MAX_EXPLAIN_CELLS:
                     lines.append("... (more cells not shown)")
-                    return {"host": Settings.load(APP_NAME).ollama_host, "cells": lines}
+                    return {"host": Settings.load(APP_NAME).host, "cells": lines}
                 cell = sheet.getCellByPosition(col, row)
                 formula, shown = cell.getFormula(), cell.getString()
                 if not formula and not shown:
@@ -881,7 +881,7 @@ def prepare_explain(doc) -> dict:
                     lines.append(f"{_cell_name(col, row)}: {formula}  ->  {shown}")
                 else:
                     lines.append(f"{_cell_name(col, row)}: {shown}")
-    return {"host": Settings.load(APP_NAME).ollama_host, "cells": lines}
+    return {"host": Settings.load(APP_NAME).host, "cells": lines}
 
 
 def ask_explain(request: dict):
