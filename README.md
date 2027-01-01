@@ -11,7 +11,14 @@ can also install the latest release yourself at any time, as described below.
 
 ## Install
 
-Download the `.oxt` files from the [latest release](https://github.com/Endrx2008/sk_office/releases/latest),
+Download `sk-office_<version>_all.deb` from the [latest release](https://github.com/Endrx2008/sk_office/releases/latest), then:
+
+```sh
+sudo apt install ./sk-office_*_all.deb
+```
+
+The extensions are there at the next start of LibreOffice, for every user (remove first the ones added by hand in the
+Extension Manager: they win over the package). Elsewhere, download the `.oxt` files from the [latest release](https://github.com/Endrx2008/sk_office/releases/latest),
 then in LibreOffice open **Tools → Extension Manager → Add** and select them. Restart LibreOffice; the
 panel is **AI Assistant** in the sidebar (View → Sidebar).
 
@@ -50,6 +57,7 @@ Without it nothing changes.
 
 ```sh
 python3 tools/build_oxt.py          # → dist/sk_office-writer-ai.oxt, -calc-ai.oxt, -math-ai.oxt
+sh tools/build_deb.sh               # → dist/sk-office_<version>_all.deb
 ```
 
 `writer/`, `calc/` and `math/` each hold a copy of the shared package `pythonpath/sk_office_ai/` (an

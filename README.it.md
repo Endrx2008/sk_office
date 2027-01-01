@@ -12,7 +12,14 @@ qui sotto.
 
 ## Installazione
 
-Scarica i file `.oxt` dall'[ultima release](https://github.com/Endrx2008/sk_office/releases/latest), poi in
+Scarica `sk-office_<versione>_all.deb` dall'[ultima release](https://github.com/Endrx2008/sk_office/releases/latest), poi:
+
+```sh
+sudo apt install ./sk-office_*_all.deb
+```
+
+Le estensioni ci sono al prossimo avvio di LibreOffice, per ogni utente (togli prima quelle aggiunte a mano nella
+Gestione estensioni: vincono sul pacchetto). Altrove, scarica i file `.oxt` dall'[ultima release](https://github.com/Endrx2008/sk_office/releases/latest), poi in
 LibreOffice apri **Strumenti → Gestione estensioni → Aggiungi** e selezionali. Riavvia LibreOffice; il
 pannello si chiama **Assistente IA** nella barra laterale (Visualizza → Barra laterale).
 
@@ -50,6 +57,7 @@ una breve nota nelle sue pagine (`plugins/sk_office_writer`, `_calc`, `_math`). 
 
 ```sh
 python3 tools/build_oxt.py          # → dist/sk_office-writer-ai.oxt, -calc-ai.oxt, -math-ai.oxt
+sh tools/build_deb.sh               # → dist/sk-office_<versione>_all.deb
 ```
 
 `writer/`, `calc/` e `math/` contengono ciascuna una copia del pacchetto comune `pythonpath/sk_office_ai/`
